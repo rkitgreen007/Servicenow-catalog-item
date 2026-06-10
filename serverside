@@ -1,0 +1,27 @@
+var ProductRegistrationUtil = Class.create();
+ProductRegistrationUtil.prototype = Object.extendsObject(global.AbstractScriptProcessor, {
+
+    getUserApprovalMatrix: function() {
+        var userId = this.getParameter('sysparm_user_id');
+        var payload = {
+            active: false,
+            manager: '',
+            department_head: ''
+        };
+
+        var userGR = new GlideRecord('sys_user');
+        if (userGR.get(userId)) {
+            payload.active = userGR.getValue('active') == '1';
+            payload.manager = userGR.getValue('manager') || '';
+            
+            // Dot-walk securely to grab the Department Head from the linked record
+            if (userGR.department) {
+                payload.department_head = userGR.department.dept_head || userGR.department.manager || '';
+            }
+        }
+
+        return JSON.stringify(payload);
+    },
+
+    type: 'ProductRegistrationUtil'
+});
