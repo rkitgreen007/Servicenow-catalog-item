@@ -1,0 +1,33 @@
+function onChange(control, oldValue, newValue, isLoading) {
+    if (isLoading || newValue === '') {
+        return;
+    }
+
+    // Call custom GlideAjax Script Include to secure user records asynchronously
+    var ga = new GlideAjax('ProductRegistrationUtil');
+    ga.addParam('sysparm_name', 'getUserApprovalMatrix');
+    ga.addParam('sysparm_user_id', newValue);
+    ga.getXMLAnswer(processUserMatrix);
+
+    function processUserMatrix(response) {
+        if (!response) {
+            g_form.showFieldMsg('requested_for', 'Error: Unable to retrieve user profile data.', 'error');
+            return;
+        }
+
+        var result = JSON.parse(response);
+
+        if (!result.active) {
+            g_form.clearValue('requested_for');
+            g_form.showFieldMsg('requested_for', 'Selected user is inactive. Registration cannot be requested for inactive profiles.', 'error');
+            return;
+        }
+
+        // Dynamically auto-populate target metadata variables for the approval routing
+        g_form.setValue('department_approver', result.department_head);
+        g_form.setValue('user_manager', result.manager);
+        
+        // Output confirmation tracking message directly under the field
+        g_form.showFieldMsg('requested_for', 'Verified: Department Head and Manager mapped successfully.', 'info');
+    }
+}
